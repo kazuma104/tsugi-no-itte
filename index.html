@@ -24,6 +24,9 @@ header{grid-column:1/-1}
 .sq{position:relative}
 .co{position:absolute;font:10px/1 system-ui,sans-serif;color:#654;pointer-events:none}
 .co.f{top:1px;right:2px}.co.r{right:2px;bottom:1px}
+.nav{display:flex;gap:8px}
+button:disabled{color:#222}
+#prev:disabled{color:#aaa;background:#f3efe6}
 </style>
 <header><h1>次の一手</h1>
 <p><select id="kind"></select> <span id="stat"></span></p><p style="font-size:.9rem"><a href="joseki.html">二枚落ち定跡4択はこちら</a></p></header>
@@ -36,7 +39,7 @@ header{grid-column:1/-1}
 <div id="side">
 <div id="choices"></div>
 <div id="result"></div>
-<button id="next">次の問題</button>
+<div class="nav"><button id="prev">前の問題</button><button id="next">次の問題</button></div>
 <p style="font-size:.85rem">問題は将棋AIの水匠5・水匠Uで自動作成しました。評価値は、指した側から見た値です。</p>
 </div>
 <script src="puzzles.js"></script>
@@ -83,26 +86,33 @@ function draw(P,me){
   $('top').textContent='相手の持ち駒: '+hand(me==='b'?'w':'b');
   $('bottom').textContent='あなたの持ち駒: '+hand(me);
 }
-let list=[],cur=null,done=0,right=0,miss=new Set();
+let list=[],pos=0,log=[],cur=null,done=0,right=0,miss=new Set();
 const MISS='間違えた問題';
 try{miss=new Set(JSON.parse(localStorage.getItem('missNext')||'[]'));}catch(e){}
+function refill(){
+  pos=0;log=[];
+  list=all.filter(q=>$('kind').value==='すべて'||($('kind').value===MISS?miss.has(q.sfen):q.kind===$('kind').value)).sort(()=>Math.random()-.5);
+}
 function show(){
-  if(!list.length)list=all.filter(q=>$('kind').value==='すべて'||($('kind').value===MISS?miss.has(q.sfen):q.kind===$('kind').value)).sort(()=>Math.random()-.5);
-  cur=list.pop();$('result').textContent='';$('choices').innerHTML='';
+  if(pos<0||pos>=list.length)refill();
+  cur=list[pos];$('result').textContent='';$('choices').innerHTML='';$('prev').disabled=pos<1;
   if(!cur){$('info').textContent=$('kind').value===MISS?'間違えた問題はありません。':'問題がまだありません。';$('board').innerHTML='';$('top').textContent='';$('bottom').textContent='';return;}
   const P=parse(cur.sfen);
   const who=cur.kind==='平手'?(P.side==='b'?'先手':'後手'):(P.side==='b'?'下手':'上手');
-  $('info').textContent=`${cur.kind} ／ ${who}番（手前があなた）`;
+  $('info').textContent=`${cur.kind} ／ ${who}番（${pos+1}/${list.length}）`;
   draw(P,P.side);
-  for(const m of [...cur.choices].sort(()=>Math.random()-.5)){
+  const seen=log[pos]||(log[pos]={order:[...cur.choices].sort(()=>Math.random()-.5)});
+  for(const m of seen.order){
     const b=document.createElement('button');b.textContent=label(P,m);b.dataset.m=m;
     b.onclick=()=>answer(m);$('choices').append(b);
   }
+  if(seen.pick)answer(seen.pick,true);
 }
-function answer(m){
+function answer(m,again){
+  // again: 前に答えた問題を見直しているだけなので、記録は変えない
   for(const b of $('choices').children){b.disabled=true;if(b.dataset.m===cur.answer)b.className='ok';else if(b.dataset.m===m)b.className='ng';}
-  done++;if(m===cur.answer){right++;miss.delete(cur.sfen);}else miss.add(cur.sfen);
-  try{localStorage.setItem('missNext',JSON.stringify([...miss]));}catch(e){}
+  if(!again){log[pos].pick=m;done++;if(m===cur.answer){right++;miss.delete(cur.sfen);}else miss.add(cur.sfen);
+    try{localStorage.setItem('missNext',JSON.stringify([...miss]));}catch(e){}}
   if(cur.evals)for(const b of $('choices').children){const v=cur.evals[b.dataset.m];
     b.textContent+=Math.abs(v)>=31000?(v>0?'　詰みあり':'　詰まされる'):`　評価値 ${v>0?'+':''}${v}`;}
   const P=parse(cur.sfen),line=[];
@@ -111,8 +121,9 @@ function answer(m){
   $('stat').textContent=`${right}/${done}問正解`;
 }
 for(const k of ['すべて',...new Set(all.map(q=>q.kind)),MISS])$('kind').add(new Option(k,k));
-$('kind').onchange=()=>{list=[];show();};
-$('next').onclick=show;
+$('kind').onchange=()=>{list=[];pos=0;show();};
+$('next').onclick=()=>{pos++;show();};
+$('prev').onclick=()=>{if(pos>0){pos--;show();}};
 show();
 </script>
 </html>

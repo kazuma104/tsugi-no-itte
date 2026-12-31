@@ -26,9 +26,12 @@ header{grid-column:1/-1}
 .co.f{top:1px;right:2px}.co.r{right:2px;bottom:1px}
 button.good{background:#fbe9a8}
 button .ev{float:right;font-size:.9rem;color:#444;font-variant-numeric:tabular-nums}
+.nav{display:flex;gap:8px}
+button:disabled{color:#222}
+#prev:disabled{color:#aaa;background:#f3efe6}
 </style>
 <header><h1>二枚落ち定跡4択</h1>
-<p><select id="kind"><optgroup label="二歩突っ切り"><option value="order">基本の形</option><option value="F">銀交換から角を引く形</option><option value="G">▲4五桂と跳ねる形（詰みまで）</option><option value="H">竜を作る形（詰みまで）</option></optgroup><optgroup label="銀多伝"><option value="J">基本の形</option><option value="I">令和版</option></optgroup><optgroup label="△5五歩止めの対策"><option value="A">棒銀の形</option><option value="B">銀交換の形</option></optgroup><optgroup label="△2二銀の対策"><option value="C">棒銀の形</option><option value="D">2筋から攻める形</option><option value="E">中央から攻める形</option></optgroup><optgroup label="まとめて"><option value="random">全部からランダム</option><option value="miss">間違えた問題</option></optgroup></select> <span id="stat"></span></p><p style="font-size:.9rem"><a href="index.html">次の一手はこちら</a></p></header>
+<p><select id="kind"><optgroup label="二歩突っ切り"><option value="order">基本の形</option><option value="F">銀交換から角を引く形</option><option value="G">▲4五桂と跳ねる形（詰みまで）</option><option value="H">竜を作る形（詰みまで）</option></optgroup><optgroup label="銀多伝"><option value="J">基本の形</option><option value="I">令和版</option></optgroup><optgroup label="△5五歩止めの対策"><option value="A">棒銀の形</option><option value="B">銀交換の形</option></optgroup><optgroup label="△2二銀の対策"><option value="C">棒銀の形</option><option value="D">2筋から攻める形</option><option value="E">中央から攻める形</option></optgroup><optgroup label="まとめて"><option value="random">全部からランダム</option><option value="miss">間違えた問題</option></optgroup></select> <select id="jump" aria-label="始める問題"></select> <span id="stat"></span></p><p style="font-size:.9rem"><a href="index.html">次の一手はこちら</a></p></header>
 <div id="wrap">
 <div id="info"></div>
 <div class="hand" id="top"></div>
@@ -38,7 +41,7 @@ button .ev{float:right;font-size:.9rem;color:#444;font-variant-numeric:tabular-n
 <div id="side">
 <div id="choices"></div>
 <div id="result"></div>
-<button id="next">次の問題</button>
+<div class="nav"><button id="prev">前の問題</button><button id="next">次の問題</button></div>
 <p style="font-size:.85rem">二歩突っ切りの手順は<a href="https://note.com/toyama_shogi/n/n03f969bb9735">遠山雄亮さんの二歩突っ切りの記事</a>、△5五歩止めは<a href="https://note.com/toyama_shogi/n/n6ab38d5810e4">遠山さんの記事（棒銀の形）</a>と<a href="https://amashogi.com/nimai5/">amashogi.com（銀交換の形）</a>を参考にしています。二歩突っ切りのほかの形はamashogi.comの<a href="https://amashogi.com/nimai1/">1</a>・<a href="https://amashogi.com/nimai2/">2</a>・<a href="https://amashogi.com/nimai3/">3</a>、銀多伝は<a href="https://amashogi.com/nimai4/">amashogi.com（基本の形）</a>と<a href="https://note.com/toyama_shogi/n/n8f87f722e12c">遠山さんの記事（令和版）</a>を参考にしました。△2二銀の問題は、たややんさんが公開している水匠Uの棋譜集から、下手が勝った対局をもとに作りました。評価値で選んだ形では、手数が飛ぶところがあります。上手が違う手を指すこともあります。右の数字は水匠U（二枚落ち特化AI）の評価値で、大きいほど下手が有利です（「勝ち」は、AIが勝ちを読み切った手です）。黄色は、定跡と同じくらいか、それ以上に良い手です。</p>
 </div>
 <script>
@@ -84,40 +87,48 @@ function draw(P,me){
   $('top').textContent='相手の持ち駒: '+hand(me==='b'?'w':'b');
   $('bottom').textContent='あなたの持ち駒: '+hand(me);
 }
-let list=[],cur=null,done=0,right=0,miss=new Set();
+let list=[],pos=0,log=[],cur=null,done=0,right=0,miss=new Set();
 try{miss=new Set(JSON.parse(localStorage.getItem('miss')||'[]'));}catch(e){}
 function refill(){
   const mode=$('kind').value;
   const course={order:undefined};for(const g of 'ABCDEFGHIJ')course[g]=g;
-  if(mode in course)list=all.filter(q=>q.group===course[mode]).reverse();
+  if(mode in course)list=all.filter(q=>q.group===course[mode]);
   else list=all.filter(q=>mode!=='miss'||miss.has(q.seq)).sort(()=>Math.random()-.5);
+  pos=0;log=[];
+  $('jump').innerHTML='';
+  list.forEach((q,i)=>$('jump').add(new Option(mode in course?`${i+1}問目（${q.ply||q.seq}手目）から`:`${i+1}問目から`,i)));
 }
 function show(){
-  if(!list.length)refill();
-  cur=list.pop();$('result').textContent='';$('choices').innerHTML='';
+  if(pos<0||pos>=list.length)refill();
+  cur=list[pos];$('result').textContent='';$('choices').innerHTML='';$('prev').disabled=pos<1;$('jump').disabled=!cur;$('jump').value=pos;
   if(!cur){$('info').textContent='間違えた問題はありません。';$('board').innerHTML='';$('top').textContent='';$('bottom').textContent='';return;}
   const P=parse(cur.sfen);
-  $('info').textContent=`${cur.title||'二歩突っ切り'} ／ ${cur.ply||cur.seq}手目・下手番`;
+  $('info').textContent=`${cur.title||'二歩突っ切り'} ／ ${cur.ply||cur.seq}手目・下手番（${pos+1}/${list.length}）`;
   draw(P,P.side);
-  for(const m of [...cur.choices].sort(()=>Math.random()-.5)){
+  const seen=log[pos]||(log[pos]={order:[...cur.choices].sort(()=>Math.random()-.5)});
+  for(const m of seen.order){
     const b=document.createElement('button');b.textContent=label(P,m);b.dataset.m=m;
     b.onclick=()=>answer(m);$('choices').append(b);
   }
+  if(seen.pick)answer(seen.pick,true);
 }
-function answer(m){
+function answer(m,again){
+  // again: 前に答えた問題を見直しているだけなので、記録は変えない
   const cap=v=>Math.max(-31000,Math.min(31000,v));
   const near=x=>cur.evals&&x!==cur.answer&&cap(cur.evals[x])>=cap(cur.evals[cur.answer])-100;
   for(const b of $('choices').children){b.disabled=true;const x=b.dataset.m;
     if(x===cur.answer)b.className='ok';else if(near(x))b.className='good';else if(x===m)b.className='ng';
     if(!cur.evals)continue;
     const s=document.createElement('span'),v=cur.evals[x];s.className='ev';s.textContent=v>=31000?'勝ち':v<=-31000?'負け':(v>0?'+':'')+v;b.append(s);}
-  done++;if(m===cur.answer){right++;miss.delete(cur.seq);}else miss.add(cur.seq);
-  try{localStorage.setItem('miss',JSON.stringify([...miss]));}catch(e){}
+  if(!again){log[pos].pick=m;done++;if(m===cur.answer){right++;miss.delete(cur.seq);}else miss.add(cur.seq);
+    try{localStorage.setItem('miss',JSON.stringify([...miss]));}catch(e){}}
   $('result').textContent=(m===cur.answer?'正解！ ':near(m)?'これも良い手です（定跡は緑の手）。 ':'CDE'.includes(cur.group||'-')?'おすすめは緑の手です。 ':'定跡は緑の手です。 ')+cur.note;
   $('stat').textContent=`${right}/${done}問正解`;
 }
-$('kind').onchange=()=>{list=[];show();};
-$('next').onclick=show;
+$('jump').onchange=()=>{pos=+$('jump').value;log[pos]=undefined;show();};
+$('kind').onchange=()=>{list=[];pos=0;show();};
+$('next').onclick=()=>{pos++;show();};
+$('prev').onclick=()=>{if(pos>0){pos--;show();}};
 show();
 </script>
 </html>
