@@ -83,11 +83,13 @@ function draw(P,me){
   $('top').textContent='相手の持ち駒: '+hand(me==='b'?'w':'b');
   $('bottom').textContent='あなたの持ち駒: '+hand(me);
 }
-let list=[],cur=null,done=0,right=0;
+let list=[],cur=null,done=0,right=0,miss=new Set();
+const MISS='間違えた問題';
+try{miss=new Set(JSON.parse(localStorage.getItem('missNext')||'[]'));}catch(e){}
 function show(){
-  if(!list.length)list=all.filter(q=>$('kind').value==='すべて'||q.kind===$('kind').value).sort(()=>Math.random()-.5);
+  if(!list.length)list=all.filter(q=>$('kind').value==='すべて'||($('kind').value===MISS?miss.has(q.sfen):q.kind===$('kind').value)).sort(()=>Math.random()-.5);
   cur=list.pop();$('result').textContent='';$('choices').innerHTML='';
-  if(!cur){$('info').textContent='問題がまだありません。';return;}
+  if(!cur){$('info').textContent=$('kind').value===MISS?'間違えた問題はありません。':'問題がまだありません。';$('board').innerHTML='';$('top').textContent='';$('bottom').textContent='';return;}
   const P=parse(cur.sfen);
   const who=cur.kind==='平手'?(P.side==='b'?'先手':'後手'):(P.side==='b'?'下手':'上手');
   $('info').textContent=`${cur.kind} ／ ${who}番（手前があなた）`;
@@ -99,7 +101,8 @@ function show(){
 }
 function answer(m){
   for(const b of $('choices').children){b.disabled=true;if(b.dataset.m===cur.answer)b.className='ok';else if(b.dataset.m===m)b.className='ng';}
-  done++;if(m===cur.answer)right++;
+  done++;if(m===cur.answer){right++;miss.delete(cur.sfen);}else miss.add(cur.sfen);
+  try{localStorage.setItem('missNext',JSON.stringify([...miss]));}catch(e){}
   if(cur.evals)for(const b of $('choices').children){const v=cur.evals[b.dataset.m];
     b.textContent+=Math.abs(v)>=31000?(v>0?'　詰みあり':'　詰まされる'):`　評価値 ${v>0?'+':''}${v}`;}
   const P=parse(cur.sfen),line=[];
@@ -107,7 +110,7 @@ function answer(m){
   $('result').textContent=(m===cur.answer?'正解！':'不正解')+` 読み筋: ${line.join(' ')}`;
   $('stat').textContent=`${right}/${done}問正解`;
 }
-for(const k of ['すべて',...new Set(all.map(q=>q.kind))])$('kind').add(new Option(k,k));
+for(const k of ['すべて',...new Set(all.map(q=>q.kind)),MISS])$('kind').add(new Option(k,k));
 $('kind').onchange=()=>{list=[];show();};
 $('next').onclick=show;
 show();
