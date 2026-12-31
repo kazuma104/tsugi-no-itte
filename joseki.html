@@ -112,9 +112,7 @@ function answer(m){
     const s=document.createElement('span'),v=cur.evals[x];s.className='ev';s.textContent=(v>0?'+':'')+v;b.append(s);}
   done++;if(m===cur.answer){right++;miss.delete(cur.seq);}else miss.add(cur.seq);
   try{localStorage.setItem('miss',JSON.stringify([...miss]));}catch(e){}
-  const P=parse(cur.sfen),line=[];
-  for(const x of cur.pv){if(!/^([1-9][a-i]|[PLNSGBR]\*)/.test(x))break;line.push(label(P,x));apply(P,x);}
-  $('result').textContent=(m===cur.answer?'正解！ ':near(m)?'これも良い手です（定跡は緑の手）。 ':'定跡は緑の手です。 ')+cur.note+` 続きの手順: ${line.join(' ')}`;
+  $('result').textContent=(m===cur.answer?'正解！ ':near(m)?'これも良い手です（定跡は緑の手）。 ':'定跡は緑の手です。 ')+cur.note;
   $('stat').textContent=`${right}/${done}問正解`;
 }
 $('kind').onchange=()=>{list=[];show();};
