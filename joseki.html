@@ -25,10 +25,31 @@ header{grid-column:1/-1}
 .co{position:absolute;font:10px/1 system-ui,sans-serif;color:#654;pointer-events:none}
 .co.f{top:1px;right:2px}.co.r{right:2px;bottom:1px}
 button.good{background:#fbe9a8}
-button .ev{float:right;font-size:.9rem;color:#444;font-variant-numeric:tabular-nums}
 .nav{display:flex;gap:8px}
 button:disabled{color:#222}
 #prev:disabled{color:#aaa;background:#f3efe6}
+button{touch-action:manipulation}
+#info .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button .ev{float:right;font-size:.9rem;color:#444;font-variant-numeric:tabular-nums}
+@media (max-width:759px) and (orientation:portrait){
+body{padding:6px 10px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+header p{display:contents}
+h1{font-size:1rem;margin:0 auto 0 0}
+#stat{font-size:.8rem;order:1}
+header a{font-size:.8rem;order:2}
+header select{order:3;min-width:0;flex:1 1 44%;height:34px;font-size:16px;padding:2px 4px}
+#wrap{width:min(100%,calc((100vh - 350px) * .9));width:min(100%,calc((100svh - 350px) * .9));min-width:230px;margin:4px auto 0}
+#info{display:flex;font-size:.8rem;white-space:nowrap}
+.hand{font-size:.9rem;min-height:0;padding:1px 0;line-height:1.35}
+#side{display:flex;flex-direction:column}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+#choices button,.nav button{margin:0;padding:0 8px;height:42px;font-size:.95rem}
+button .ev{float:none;margin-left:6px;font-size:.8rem}
+.nav{order:1;margin-top:6px}
+#result{order:2;margin-top:6px;min-height:3em;font-size:.9rem;line-height:1.45}
+#side p{order:3;margin:8px 0}
+}
 </style>
 <header><h1>二枚落ち定跡4択</h1>
 <p><select id="kind"><optgroup label="二歩突っ切り"><option value="order">基本の形</option><option value="F">銀交換から角を引く形</option><option value="G">▲4五桂と跳ねる形（詰みまで）</option><option value="H">竜を作る形（詰みまで）</option></optgroup><optgroup label="銀多伝"><option value="J">基本の形</option><option value="I">令和版</option></optgroup><optgroup label="△5五歩止めの対策"><option value="A">棒銀の形</option><option value="B">銀交換の形</option></optgroup><optgroup label="△2二銀の対策"><option value="C">棒銀の形</option><option value="D">2筋から攻める形</option><option value="E">中央から攻める形</option></optgroup><optgroup label="まとめて"><option value="random">全部からランダム</option><option value="miss">間違えた問題</option></optgroup></select> <select id="jump" aria-label="始める問題"></select> <span id="stat"></span></p><p style="font-size:.9rem"><a href="index.html">次の一手はこちら</a></p></header>
@@ -96,14 +117,14 @@ function refill(){
   else list=all.filter(q=>mode!=='miss'||miss.has(q.seq)).sort(()=>Math.random()-.5);
   pos=0;log=[];
   $('jump').innerHTML='';
-  list.forEach((q,i)=>$('jump').add(new Option(mode in course?`${i+1}問目（${q.ply||q.seq}手目）から`:`${i+1}問目から`,i)));
+  list.forEach((q,i)=>$('jump').add(new Option(mode in course?`${i+1}問目（${q.ply||q.seq}手目）`:`${i+1}問目`,i)));
 }
 function show(){
   if(pos<0||pos>=list.length)refill();
   cur=list[pos];$('result').textContent='';$('choices').innerHTML='';$('prev').disabled=pos<1;$('jump').disabled=!cur;$('jump').value=pos;
   if(!cur){$('info').textContent='間違えた問題はありません。';$('board').innerHTML='';$('top').textContent='';$('bottom').textContent='';return;}
   const P=parse(cur.sfen);
-  $('info').textContent=`${cur.title||'二歩突っ切り'} ／ ${cur.ply||cur.seq}手目・下手番（${pos+1}/${list.length}）`;
+  $('info').innerHTML=`<span class="t">${cur.title||'二歩突っ切り'}</span> <span>／ ${cur.ply||cur.seq}手目（${pos+1}/${list.length}）</span>`;
   draw(P,P.side);
   const seen=log[pos]||(log[pos]={order:[...cur.choices].sort(()=>Math.random()-.5)});
   for(const m of seen.order){

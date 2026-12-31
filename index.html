@@ -27,6 +27,28 @@ header{grid-column:1/-1}
 .nav{display:flex;gap:8px}
 button:disabled{color:#222}
 #prev:disabled{color:#aaa;background:#f3efe6}
+button{touch-action:manipulation}
+#info .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button .ev{float:right;font-size:.9rem;color:#444;font-variant-numeric:tabular-nums}
+@media (max-width:759px) and (orientation:portrait){
+body{padding:6px 10px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+header p{display:contents}
+h1{font-size:1rem;margin:0 auto 0 0}
+#stat{font-size:.8rem;order:1}
+header a{font-size:.8rem;order:2}
+header select{order:3;min-width:0;flex:1 1 44%;height:34px;font-size:16px;padding:2px 4px}
+#wrap{width:min(100%,calc((100vh - 350px) * .9));width:min(100%,calc((100svh - 350px) * .9));min-width:230px;margin:4px auto 0}
+#info{display:flex;font-size:.8rem;white-space:nowrap}
+.hand{font-size:.9rem;min-height:0;padding:1px 0;line-height:1.35}
+#side{display:flex;flex-direction:column}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+#choices button,.nav button{margin:0;padding:0 8px;height:42px;font-size:.95rem}
+button .ev{float:none;margin-left:6px;font-size:.8rem}
+.nav{order:1;margin-top:6px}
+#result{order:2;margin-top:6px;min-height:3em;font-size:.9rem;line-height:1.45}
+#side p{order:3;margin:8px 0}
+}
 </style>
 <header><h1>次の一手</h1>
 <p><select id="kind"></select> <span id="stat"></span></p><p style="font-size:.9rem"><a href="joseki.html">二枚落ち定跡4択はこちら</a></p></header>
@@ -113,8 +135,8 @@ function answer(m,again){
   for(const b of $('choices').children){b.disabled=true;if(b.dataset.m===cur.answer)b.className='ok';else if(b.dataset.m===m)b.className='ng';}
   if(!again){log[pos].pick=m;done++;if(m===cur.answer){right++;miss.delete(cur.sfen);}else miss.add(cur.sfen);
     try{localStorage.setItem('missNext',JSON.stringify([...miss]));}catch(e){}}
-  if(cur.evals)for(const b of $('choices').children){const v=cur.evals[b.dataset.m];
-    b.textContent+=Math.abs(v)>=31000?(v>0?'　詰みあり':'　詰まされる'):`　評価値 ${v>0?'+':''}${v}`;}
+  if(cur.evals)for(const b of $('choices').children){const v=cur.evals[b.dataset.m],s=document.createElement('span');
+    s.className='ev';s.textContent=v>=31000?'勝ち':v<=-31000?'負け':(v>0?'+':'')+v;b.append(s);}
   const P=parse(cur.sfen),line=[];
   for(const x of cur.pv){if(!/^([1-9][a-i]|[PLNSGBR]\*)/.test(x))break;line.push(label(P,x));apply(P,x);}
   $('result').textContent=(m===cur.answer?'正解！':'不正解')+` 読み筋: ${line.join(' ')}`;
