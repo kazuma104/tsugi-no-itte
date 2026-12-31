@@ -117,7 +117,7 @@ function refill(){
 }
 function show(){
   if(pos<0||pos>=list.length)refill();
-  cur=list[pos];$('result').textContent='';$('choices').innerHTML='';$('prev').disabled=pos<1;
+  cur=list[pos];$('result').textContent='';$('choices').innerHTML='';$('prev').disabled=list.length<2;
   if(!cur){$('info').textContent=$('kind').value===MISS?'間違えた問題はありません。':'問題がまだありません。';$('board').innerHTML='';$('top').textContent='';$('bottom').textContent='';return;}
   const P=parse(cur.sfen);
   const who=cur.kind==='平手'?(P.side==='b'?'先手':'後手'):(P.side==='b'?'下手':'上手');
@@ -143,9 +143,11 @@ function answer(m,again){
   $('stat').textContent=`${right}/${done}問正解`;
 }
 for(const k of ['すべて',...new Set(all.map(q=>q.kind)),MISS])$('kind').add(new Option(k,k));
-$('kind').onchange=()=>{list=[];pos=0;show();};
-$('next').onclick=()=>{pos++;show();};
-$('prev').onclick=()=>{if(pos>0){pos--;show();}};
+$('kind').onchange=()=>{list=[];pos=0;back=false;show();};
+// back: 1問目から「前の問題」で最後に来たときは、次へ進んでも答えた記録を残す
+let back=false;
+$('next').onclick=()=>{if(back&&pos===list.length-1){pos=0;back=false;}else pos++;show();};
+$('prev').onclick=()=>{if(pos>0)pos--;else{pos=list.length-1;back=true;}show();};
 show();
 </script>
 </html>
