@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>次の一手</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:12px;max-width:480px;margin-inline:auto;background:#faf7f0;color:#222}
+h1{font-size:1.2rem;margin:0 0 8px}
+#board{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid #543;background:#e9c27a}
+.sq{aspect-ratio:9/10;border:1px solid #765;display:flex;align-items:center;justify-content:center;font-size:min(6.5vw,1.6rem);font-family:serif}
+.opp{transform:rotate(180deg)}.pro{color:#b00}
+.hand{min-height:1.8em;font-family:serif;padding:4px 0}
+button{display:block;width:100%;margin:8px 0;padding:12px;font-size:1.05rem;border:1px solid #876;border-radius:8px;background:#fff;color:#222}
+button.ok{background:#cdecc8}button.ng{background:#f6c9c4}
+select{font-size:1rem;padding:4px}
+#wrap{container-type:inline-size}
+.sq{font-size:6cqw}
+@media (min-width:760px) and (orientation:landscape){
+body{max-width:1000px;display:grid;grid-template-columns:auto minmax(280px,1fr);grid-template-rows:auto 1fr;column-gap:24px;align-items:start}
+header{grid-column:1/-1}
+#wrap{width:min(52vw,480px,calc((100vh - 255px) * .9));min-width:260px}
+#side button{margin:6px 0;padding:10px}
+}
+.sq{position:relative}
+.co{position:absolute;font:10px/1 system-ui,sans-serif;color:#654;pointer-events:none}
+.co.f{top:1px;right:2px}.co.r{right:2px;bottom:1px}
+</style>
+<header><h1>次の一手</h1>
+<p><select id="kind"></select> <span id="stat"></span></p><p style="font-size:.9rem"><a href="joseki.html">二枚落ち定跡4択はこちら</a></p></header>
+<div id="wrap">
+<div id="info"></div>
+<div class="hand" id="top"></div>
+<div id="board"></div>
+<div class="hand" id="bottom"></div>
+</div>
+<div id="side">
+<div id="choices"></div>
+<div id="result"></div>
+<button id="next">次の問題</button>
+<p style="font-size:.85rem">問題は将棋AIの水匠5・水匠Uで自動作成しました。評価値は、指した側から見た値です。</p>
+</div>
+<script src="puzzles.js"></script>
+<script>
+const NAME={P:'歩',L:'香',N:'桂',S:'銀',G:'金',B:'角',R:'飛',K:'玉','+P':'と','+L':'成香','+N':'成桂','+S':'成銀','+B':'馬','+R':'龍'};
+const CELL={'+L':'杏','+N':'圭','+S':'全'};
+const NUM='一二三四五六七八九';
+const $=id=>document.getElementById(id);
+const all=(window.PUZZLES||[]).filter(q=>!q.ng&&(q.kind==='平手'||q.sfen.split(' ')[1]==='b'));
+function parse(sfen){
+  const [board,side,hand]=sfen.split(' ');
+  const b=board.split('/').map(row=>{const o=[];let pro='';for(const c of row){
+    if(c==='+')pro='+';else if(/\d/.test(c))for(let i=0;i<+c;i++)o.push('');else{o.push(pro+c);pro='';}}return o;});
+  const hands={};if(hand!=='-')for(const [,n,p] of hand.matchAll(/(\d*)([A-Za-z])/g))hands[p]=+(n||1);
+  return {b,side,hands};
+}
+const at=s=>[s.charCodeAt(1)-97,9-+s[0]];
+const owner=p=>p===p.toUpperCase()?'b':'w';
+function apply(P,m){
+  const [tr,tc]=at(m.slice(2,4));
+  if(m[1]==='*'){const p=P.side==='b'?m[0]:m[0].toLowerCase();P.hands[p]--;P.b[tr][tc]=p;}
+  else{const [fr,fc]=at(m),cap=P.b[tr][tc];
+    if(cap){const k=cap.replace('+',''),p=P.side==='b'?k.toUpperCase():k.toLowerCase();P.hands[p]=(P.hands[p]||0)+1;}
+    P.b[tr][tc]=(m[4]==='+'?'+':'')+P.b[fr][fc];P.b[fr][fc]='';}
+  P.side=P.side==='b'?'w':'b';
+}
+function label(P,m){
+  const mark=P.side==='b'?'▲':'△',dest=m[2]+NUM[at(m.slice(2,4))[0]];
+  if(m[1]==='*')return mark+dest+NAME[m[0]]+'打';
+  const [fr,fc]=at(m),p=P.b[fr][fc].toUpperCase(),[tr]=at(m.slice(2,4));
+  const zone=r=>P.side==='b'?r<3:r>5;
+  const can='PLNSBR'.includes(p)&&(zone(fr)||zone(tr));
+  return mark+dest+NAME[p]+(m[4]==='+'?'成':can?'不成':'')+`(${9-fc}${fr+1})`;
+}
+function draw(P,me){
+  const flip=me==='w',cells=[];
+  for(let i=0;i<81;i++){const j=flip?80-i:i,p=P.b[j/9|0][j%9];
+    const co=(i<9?`<i class="co f">${9-j%9}</i>`:'')+(i%9===8?`<i class="co r">${NUM[j/9|0]}</i>`:'');
+    if(!p){cells.push(`<div class="sq">${co}</div>`);continue;}
+    const k=p.toUpperCase();
+    cells.push(`<div class="sq"><span class="${owner(p)!==me?'opp ':''}${k[0]==='+'?'pro':''}" style="display:inline-block">${CELL[k]||NAME[k]}</span>${co}</div>`);}
+  $('board').innerHTML=cells.join('');
+  const hand=s=>[...'RBGSNLP'].map(k=>{const n=P.hands[s==='b'?k:k.toLowerCase()];return n?NAME[k]+(n>1?n:''):'';}).join(' ')||'なし';
+  $('top').textContent='相手の持ち駒: '+hand(me==='b'?'w':'b');
+  $('bottom').textContent='あなたの持ち駒: '+hand(me);
+}
+let list=[],cur=null,done=0,right=0;
+function show(){
+  if(!list.length)list=all.filter(q=>$('kind').value==='すべて'||q.kind===$('kind').value).sort(()=>Math.random()-.5);
+  cur=list.pop();$('result').textContent='';$('choices').innerHTML='';
+  if(!cur){$('info').textContent='問題がまだありません。';return;}
+  const P=parse(cur.sfen);
+  const who=cur.kind==='平手'?(P.side==='b'?'先手':'後手'):(P.side==='b'?'下手':'上手');
+  $('info').textContent=`${cur.kind} ／ ${who}番（手前があなた）`;
+  draw(P,P.side);
+  for(const m of [...cur.choices].sort(()=>Math.random()-.5)){
+    const b=document.createElement('button');b.textContent=label(P,m);b.dataset.m=m;
+    b.onclick=()=>answer(m);$('choices').append(b);
+  }
+}
+function answer(m){
+  for(const b of $('choices').children){b.disabled=true;if(b.dataset.m===cur.answer)b.className='ok';else if(b.dataset.m===m)b.className='ng';}
+  done++;if(m===cur.answer)right++;
+  if(cur.evals)for(const b of $('choices').children){const v=cur.evals[b.dataset.m];
+    b.textContent+=Math.abs(v)>=31000?(v>0?'　詰みあり':'　詰まされる'):`　評価値 ${v>0?'+':''}${v}`;}
+  const P=parse(cur.sfen),line=[];
+  for(const x of cur.pv){if(!/^([1-9][a-i]|[PLNSGBR]\*)/.test(x))break;line.push(label(P,x));apply(P,x);}
+  $('result').textContent=(m===cur.answer?'正解！':'不正解')+` 読み筋: ${line.join(' ')}`;
+  $('stat').textContent=`${right}/${done}問正解`;
+}
+for(const k of ['すべて',...new Set(all.map(q=>q.kind))])$('kind').add(new Option(k,k));
+$('kind').onchange=()=>{list=[];show();};
+$('next').onclick=show;
+show();
+</script>
+</html>
