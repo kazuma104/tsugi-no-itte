@@ -55,6 +55,25 @@ button .ev{float:none;margin-left:6px;font-size:.8rem}
 #branch{font-size:.85rem;color:#8a4b00}
 #branch:empty{display:none}
 #kind{max-width:100%}
+#kbtn{display:none}
+.hk #kbtn{display:block}
+#kifu{display:none}
+.kf #choices,.kf #result,.kf #branch,.kf .nav,.kf #kbtn{display:none!important}
+.kf #kifu{display:block}
+#side .kc{display:grid;grid-template-columns:1fr 1fr 1.5fr 1.2fr;gap:6px;margin:4px 0 6px}
+#side .kc button,#kmore{margin:0;padding:0 4px;height:42px;font-size:.9rem}
+#kmore{margin-top:6px}
+#kl{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px;height:max(150px,min(360px,calc(100vh - 360px)));overflow-y:auto;align-content:start;position:relative}
+#side #kl button{margin:0;padding:0 6px;height:36px;font-size:.85rem;text-align:left;border-color:#cbb;white-space:nowrap}
+#kl b{display:inline-block;min-width:1.7em;font-weight:400;font-size:.75rem;color:#765}
+#side #kl button.qm{color:#b00}
+#side #kl button.on{background:#f6dd8f;border-color:#876}
+#kend{font-size:.85rem;margin-top:6px}
+@media (max-width:759px) and (orientation:portrait){
+.hk #wrap{width:min(100%,calc((100vh - 392px) * .9));width:min(100%,calc((100svh - 392px) * .9))}
+.hk #kbtn{order:1;height:38px;padding:0;margin:6px 0 0;font-size:.95rem}
+#kl{height:max(108px,calc(100vh - 575px));height:max(108px,calc(100svh - 575px))}
+}
 </style>
 <header><h1>二枚落ち定跡4択</h1>
 <p><select id="kind"><optgroup label="二歩突っ切り"><option value="order">基本の形</option><option value="F">銀交換から角を引く形【44手目で分岐】</option><option value="G">▲4五桂と跳ねる形（詰みまで）【31手目で分岐】</option><option value="H">竜を作る形（詰みまで）【11手目で分岐】</option></optgroup><optgroup label="銀多伝"><option value="J">基本の形【16手目で分岐】</option><option value="I">令和版【8手目で分岐】</option></optgroup><optgroup label="△5五歩止めの対策"><option value="A">棒銀の形【7手目で分岐】</option><option value="B">銀交換の形【9手目で分岐】</option></optgroup><optgroup label="△2二銀の対策"><option value="C">棒銀の形【初手で分岐】</option><option value="D">2筋から攻める形【初手で分岐】</option><option value="E">中央から攻める形【初手で分岐】</option></optgroup><optgroup label="実戦の復習"><option value="R">水匠U戦 1局目（1月1日）</option><option value="S">水匠U戦 2局目（1月1日）</option></optgroup><optgroup label="まとめて"><option value="random">全部からランダム</option><option value="miss">間違えた問題</option></optgroup></select> <select id="jump" aria-label="始める問題"></select> <span id="stat"></span></p><p style="font-size:.9rem"><a href="index.html">次の一手はこちら</a></p></header>
@@ -69,6 +88,8 @@ button .ev{float:none;margin-left:6px;font-size:.8rem}
 <div id="result"></div>
 <p id="branch"></p>
 <div class="nav"><button id="prev">前の問題</button><button id="next">次の問題</button></div>
+<button id="kbtn">この対局の棋譜を見る</button>
+<div id="kifu"><div class="kc"><button id="kb" aria-label="1手戻る">◀</button><button id="kn" aria-label="1手進む">▶</button><button id="kq">問題の局面</button><button id="kx">閉じる</button></div><div id="kl"></div><button id="kmore">続きの手も見る（実戦の手がわかります）</button><div id="kend"></div></div>
 <p style="font-size:.85rem">二歩突っ切りの手順は<a href="https://note.com/toyama_shogi/n/n03f969bb9735">遠山雄亮さんの二歩突っ切りの記事</a>、△5五歩止めは<a href="https://note.com/toyama_shogi/n/n6ab38d5810e4">遠山さんの記事（棒銀の形）</a>と<a href="https://amashogi.com/nimai5/">amashogi.com（銀交換の形）</a>を参考にしています。二歩突っ切りのほかの形はamashogi.comの<a href="https://amashogi.com/nimai1/">1</a>・<a href="https://amashogi.com/nimai2/">2</a>・<a href="https://amashogi.com/nimai3/">3</a>、銀多伝は<a href="https://amashogi.com/nimai4/">amashogi.com（基本の形）</a>と<a href="https://note.com/toyama_shogi/n/n8f87f722e12c">遠山さんの記事（令和版）</a>を参考にしました。△2二銀の問題は、たややんさんが公開している水匠Uの棋譜集から、下手が勝った対局をもとに作りました。△2二銀の形は評価値で選んだため、手数が飛ぶところがあります。上手が違う手を指すこともあります。右の数字は水匠U（二枚落ち特化AI）の評価値で、大きいほど下手が有利です（「勝ち」は、AIが勝ちを読み切った手です）。黄色は、定跡と同じくらいか、それ以上に良い手です。</p>
 </div>
 <script>
@@ -115,6 +136,8 @@ function draw(P,me,hl){
   $('top').textContent='相手の持ち駒: '+hand(me==='b'?'w':'b');
   $('bottom').textContent='あなたの持ち駒: '+hand(me);
 }
+const GAMES={"R": {"start": "lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1", "moves": "7a6b 7g7f 5c5d 4g4f 6b5c 4f4e 4a3b 3g3f 7c7d 3i3h 5a5b 3h3g 3a4b 3g4f 6a6b 3f3e 6c6d 2h3h 9c9d 3e3d 9d9e 7i6h 8a7c 6i7h 2c2d 5i6i 5b6c 4i5h 1c1d 1g1f 9a9b 1i1g 3b2c 3d3c+ 4b3c 4f3e P*3d 3e4f 8c8d 2g2f 7c8e 8g8f 8e9g+ 8h9g 9e9f 9g8h 9f9g+ 8i9g P*9f P*9h 9f9g+ 9h9g 8d8e 8f8e 4c4d 4e4d 5c4d P*4e 4d3e 4f3e 3d3e 3h3e P*9h 4e4d 9h9i+ 4d4c+ S*3d 3e3i 9i8i 4c3c 8i8h 3c3d 8h7h 6i7h 9b9g+ 3d2c B*9f 7h7g 9g8g 7g6f G*5e", "end": "まで81手で上手の勝ち"}, "S": {"start": "lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1", "moves": "7a6b 7g7f 5c5d 4g4f 6b5c 4f4e 4a3b 3g3f 7c7d 3i4h 5c6d 4h4g 3a4b 3f3e 5a4a 2h3h 6a6b 6i7h 6b5c 7i6h 4c4d 3e3d 3c3d 3h3d P*3c 3d3e 4d4e 3e4e 5d5e 2i3g 8c8d 4e3e P*4d 3e3f 8d8e 5g5f 5e5f 4g5f 8e8f 8g8f 5c5d 4i5h 4a3a 5i6i 1c1d 9g9f 9c9d 3f3e 8a7c 8f8e 9d9e 9f9e 3a2b 8e8d 6d6e 5f6e 7c6e S*6f 6c6d 8d8c+ P*8f P*8g 9a9e 9i9e S*9h 8h9g 8f8g+ 7h8g 9h8g+ 6f6e 5d6e 3e6e 6d6e 9g6d R*3i 5h5i G*4g G*7h S*5h 6i7i 3i5i+ 6h5i G*6i", "end": "まで83手で上手の勝ち"}};
+for(const k in GAMES)GAMES[k].moves=GAMES[k].moves.split(' ');
 const BRANCH={"F": ["44手目", "基本の形は▲5五歩、この形は▲3五銀です。43手目までは同じ局面です。"], "G": ["31手目", "基本の形は上手が△7五歩と突きますが、この形では突かずに△8四歩と待ちます。"], "H": ["11手目", "基本の形は上手が△6二金と上がりますが、この形では金を5二に上がります。"], "I": ["8手目", "基本の形は▲4八銀と右の銀を上がりますが、この形は▲6八銀と左の銀を使います。"], "J": ["16手目", "基本の形は▲3八飛と回りますが、この形は▲5六歩と突いて中飛車にします。"], "A": ["7手目", "基本の形は上手が△3二金と上がりますが、この形では△5五歩と突いてきます。"], "B": ["9手目", "基本の形は上手が△5二玉と上がりますが、この形では△5五歩と突いてきます。"], "C": ["初手", "基本の形は上手が△6二銀と上がりますが、この形では△2二銀と上がります。"], "D": ["初手", "基本の形は上手が△6二銀と上がりますが、この形では△2二銀と上がります。"], "E": ["初手", "基本の形は上手が△6二銀と上がりますが、この形では△2二銀と上がります。"]};
 let list=[],pos=0,log=[],cur=null,done=0,right=0,miss=new Set();
 try{miss=new Set(JSON.parse(localStorage.getItem('miss')||'[]'));}catch(e){}
@@ -129,7 +152,7 @@ function refill(){
 }
 function show(){
   if(pos<0||pos>=list.length)refill();
-  cur=list[pos];$('result').textContent='';$('choices').innerHTML='';$('prev').disabled=list.length<2;$('jump').disabled=!cur;$('jump').value=pos;
+  cur=list[pos];document.body.classList.remove('kf');document.body.classList.toggle('hk',!!(cur&&GAMES[cur.group]));$('result').textContent='';$('choices').innerHTML='';$('prev').disabled=list.length<2;$('jump').disabled=!cur;$('jump').value=pos;
   if(!cur){$('info').textContent='間違えた問題はありません。';$('board').innerHTML='';$('top').textContent='';$('bottom').textContent='';return;}
   const P=parse(cur.sfen),br=BRANCH[cur.group];
   $('branch').textContent=br?`二歩突っ切りの基本の形との分かれ目：${br[0]}。${br[1]}`:'';
@@ -164,6 +187,26 @@ $('kind').onchange=()=>{list=[];pos=0;back=false;show();};
 let back=false;
 $('next').onclick=()=>{if(back&&pos===list.length-1){pos=0;back=false;}else pos++;show();};
 $('prev').onclick=()=>{if(pos>0)pos--;else{pos=list.length-1;back=true;}show();};
+// 棋譜: 答える前は、問題の手から先を隠しておく
+let kp=0;
+const game=()=>cur&&GAMES[cur.group],kmax=()=>{const n=game().moves.length;return log[pos].pick||log[pos].all?n:cur.ply-1;};
+function kpos(n){const P=parse(game().start);game().moves.slice(0,n).forEach(m=>apply(P,m));return P;}
+function kdraw(){
+  const g=game(),n=g.moves.length,mx=kmax(),P=parse(g.start),asked=new Set(all.filter(q=>q.group===cur.group).map(q=>q.ply));let last='';
+  $('kl').innerHTML='';
+  for(let i=1;i<=mx;i++){const m=g.moves[i-1],b=document.createElement('button'),t=label(P,m);apply(P,m);if(i===kp)last=t;
+    b.innerHTML=`<b>${i}</b>${t}`;b.className=(asked.has(i)?'qm ':'')+(i===kp?'on':'');b.onclick=()=>{kp=i;kdraw();};$('kl').append(b);}
+  draw(kpos(kp),'b',kp?g.moves[kp-1].slice(2,4):'');
+  $('info').innerHTML=`<span class="t">棋譜</span> <span>／ ${kp?kp+'手目まで':'開始局面'}（全${n}手）</span>`;
+  if(last){const s=document.createElement('span');s.className='lt';s.textContent='直前 '+last;$('top').prepend(s);}
+  $('kb').disabled=kp<1;$('kn').disabled=kp>=mx;$('kmore').style.display=mx<n?'':'none';
+  $('kend').textContent=(mx===n?g.end+'。':'')+'赤い手は、復習問題になっている手です。';
+  const o=$('kl').querySelector('.on');$('kl').scrollTop=o?o.offsetTop-$('kl').clientHeight/2+18:0;
+}
+function ktoggle(v){document.body.classList.toggle('kf',v);if(v){kp=cur.ply-1;kdraw();}else show();}
+$('kbtn').onclick=()=>ktoggle(true);$('kx').onclick=()=>ktoggle(false);
+$('kb').onclick=()=>{kp--;kdraw();};$('kn').onclick=()=>{kp++;kdraw();};
+$('kq').onclick=()=>{kp=cur.ply-1;kdraw();};$('kmore').onclick=()=>{log[pos].all=true;kdraw();};
 show();
 </script>
 </html>
